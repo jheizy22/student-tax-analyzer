@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Budget + Tax Impact Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2c5f2d;
+            --primary-light: #4a8a4d;
+            --accent: #ff6b35;
+            --bg: #fafaf8;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-muted: #666;
+            --border: #e0e0d8;
+            --success: #2c5f2d;
+            --warning: #ff6b35;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.95;
+            font-size: 1.1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            background: transparent;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--primary);
+            background: rgba(44, 95, 45, 0.05);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+        }
+
+        .card h2 {
+            font-family: 'Playfair Display', serif;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+
+        .card h3 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'IBM Plex Sans', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(44, 95, 45, 0.1);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(44, 95, 45, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--accent);
+        }
+
+        .btn-secondary:hover {
+            background: #ff8555;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, rgba(44, 95, 45, 0.05) 0%, rgba(74, 138, 77, 0.05) 100%);
+            border: 2px solid var(--primary);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        .result-label {
+            color: var(--text);
+        }
+
+        .result-value {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .chart-container {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .bar-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .bar-label {
+            min-width: 150px;
+            font-weight: 500;
+        }
+
+        .bar-container {
+            flex: 1;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+            border-radius: 6px;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 0.5rem;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .insight-box {
+            background: linear-gradient(135deg, #fff5f0 0%, #ffe8dc 100%);
+            border-left: 4px solid var(--accent);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        .insight-box h4 {
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .info-card h4 {
+            color: var(--primary);
+            margin-bottom: 0.75rem;
+            font-size: 1.1rem;
+        }
+
+        .bracket-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        .bracket-table th,
+        .bracket-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bracket-table th {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        .bracket-table tr:hover {
+            background: rgba(44, 95, 45, 0.05);
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, transparent 0%, rgba(255, 107, 53, 0.2) 50%, transparent 100%);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>Student Budget + Tax Impact Analyzer</h1>
+            <p>AI-powered tax education and planning tool for students and young professionals</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab(0)">🏠 Welcome</button>
+            <button class="tab" onclick="switchTab(1)">📊 Income Input</button>
+            <button class="tab" onclick="switchTab(2)">💰 Tax Calculation</button>
+            <button class="tab" onclick="switchTab(3)">🤖 AI Insights</button>
+            <button class="tab" onclick="switchTab(4)">📚 Education</button>
+            <button class="tab" onclick="switchTab(5)">❓ Student FAQs</button>
+        </div>
+
+        <!-- Tab 0: Welcome -->
+        <div class="tab-content active" id="tab-0">
+            <div style="text-align: center; padding: 3rem 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🎓💰</div>
+                <h1 style="font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem; font-weight: 700;">Welcome to the Student Tax Analyzer!</h1>
+                <p style="font-size: 1.2rem; color: #666; max-width: 700px; margin: 0 auto 2rem;">Your AI-powered guide to understanding student taxes, maximizing refunds, and making smart financial decisions.</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 3rem; text-align: left;">
+                    <div style="padding: 1.5rem; background: linear-gradient(135deg, #e8f5e0 0%, #f0f7ed 100%); border-radius: 12px; border-left: 4px solid var(--primary);">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📊</div>
+                        <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Easy Tax Calculation</h3>
+                        <p style="color: #666; font-size: 0.95rem;">Enter your income and expenses, and we'll calculate your federal tax liability with accuracy.</p>
+                    </div>
+                    
+                    <div style="padding: 1.5rem; background: linear-gradient(135deg, #fff3cd 0%, #fef9e7 100%); border-radius: 12px; border-left: 4px solid var(--accent);">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">💡</div>
+                        <h3 style="color: var(--accent); margin-bottom: 0.5rem;">Smart Tax Credits</h3>
+                        <p style="color: #666; font-size: 0.95rem;">Discover education credits, EITC, and other tax benefits you may qualify for—potentially thousands in savings!</p>
+                    </div>
+                    
+                    <div style="padding: 1.5rem; background: linear-gradient(135deg, #e3f2fd 0%, #f1f8ff 100%); border-radius: 12px; border-left: 4px solid #2196F3;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">🤖</div>
+                        <h3 style="color: #2196F3; margin-bottom: 0.5rem;">AI-Powered Insights</h3>
+                        <p style="color: #666; font-size: 0.95rem;">Get personalized advice on withholding, quarterly payments, and tax planning based on your situation.</p>
+                    </div>
+                    
+                    <div style="padding: 1.5rem; background: linear-gradient(135deg, #fce4ec 0%, #fff0f5 100%); border-radius: 12px; border-left: 4px solid #e91e63;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📚</div>
+                        <h3 style="color: #e91e63; margin-bottom: 0.5rem;">Tax Education</h3>
+                        <p style="color: #666; font-size: 0.95rem;">Learn about tax brackets, deductions, credits, and common student tax questions with our comprehensive guides.</p>
+                    </div>
+                </div>
+
+                <div style="margin-top: 3rem; padding: 2rem; background: linear-gradient(135deg, var(--primary) 0%, #3a6d20 100%); border-radius: 16px; color: white; box-shadow: 0 8px 16px rgba(0,0,0,0.2);">
+                    <h2 style="margin-bottom: 1rem; font-size: 1.8rem;">✨ Perfect for Students!</h2>
+                    <p style="font-size: 1.1rem; margin-bottom: 1.5rem; opacity: 0.95;">Whether you're working part-time, doing gig work, paying tuition, or giving charitable contributions—this tool helps you navigate it all.</p>
+                    <button class="btn" onclick="switchTab(1)" style="background: white; color: var(--primary); font-size: 1.1rem; padding: 1rem 2rem; font-weight: 600; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+                        Get Started: Enter Your Income →
+                    </button>
+                </div>
+
+                <div style="margin-top: 2rem; padding: 1.5rem; background: #f8f9fa; border-radius: 12px; text-align: left;">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem;">💡 Quick Tips Before You Start:</h3>
+                    <ul style="color: #666; line-height: 1.8; margin-left: 1.5rem;">
+                        <li>Have your <strong>W-2 forms</strong> ready (from your employer)</li>
+                        <li>Know your <strong>1099 income</strong> if you do gig work or freelancing</li>
+                        <li>Have receipts for <strong>charitable contributions</strong> (like church tithing)</li>
+                        <li>Know your <strong>tuition and scholarship</strong> amounts (Form 1098-T)</li>
+                        <li>Check if your <strong>federal taxes were withheld</strong> (Box 2 on W-2)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+                <button class="btn btn-secondary" onclick="switchTab(1)">Next: Income Input →</button>
+            </div>
+        </div>
+
+        <!-- Tab 1: Income Input -->
+        <div class="tab-content" id="tab-1">
+            <div class="card">
+                <h2>Enter Your Income Information</h2>
+                
+                <div class="form-group">
+                    <div class="form-row">
+                        <div>
+                            <label for="filingStatus">Filing Status</label>
+                            <select id="filingStatus">
+                                <option value="single">Single</option>
+                                <option value="married">Married Filing Jointly</option>
+                                <option value="hoh">Head of Household</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="taxYear">Tax Year</label>
+                            <select id="taxYear">
+                                <option value="2024">2024</option>
+                                <option value="2025">2025</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Income Sources</h3>
+                
+                <div class="form-group">
+                    <label for="w2Wages">W-2 Wages (Regular Job)</label>
+                    <input type="number" id="w2Wages" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="federalWithheld">Federal Tax Withheld (Box 2 on your W-2)</label>
+                    <input type="number" id="federalWithheld" placeholder="$0" value="0" min="0">
+                    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">Amount already taken out of your paychecks for federal income tax</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="scholarships">Scholarships (Taxable Portion - usually amount exceeding tuition/fees)</label>
+                    <input type="number" id="scholarships" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="gig1099">1099 Income (Gig Work, Freelancing, Side Hustles)</label>
+                    <input type="number" id="gig1099" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="tips">Tips (Not Reported on W-2)</label>
+                    <input type="number" id="tips" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="investment">Investment Income (Interest, Dividends, Capital Gains)</label>
+                    <input type="number" id="investment" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="other">Other Income</label>
+                    <input type="number" id="other" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="section-header" style="margin-top: 2rem; font-size: 1.25rem; font-weight: 600; color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem;">Tax Credits Estimator</div>
+                <p style="margin: 1rem 0; color: #666; font-size: 0.95rem;">Answer these questions to estimate your potential tax credits:</p>
+                
+                <h4 style="color: var(--primary); margin-top: 1.5rem; margin-bottom: 1rem;">Your Education Information</h4>
+                
+                <div class="form-group">
+                    <label for="enrolledStudent">Are you enrolled at least half-time in a degree program?</label>
+                    <select id="enrolledStudent">
+                        <option value="no">No</option>
+                        <option value="yes">Yes</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="yearInSchool">If yes, what year of undergraduate study?</label>
+                    <select id="yearInSchool">
+                        <option value="0">N/A or Graduate Student</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                        <option value="5">5th+ Year</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="tuitionPaid">Qualified education expenses paid (tuition, fees, books)</label>
+                    <input type="number" id="tuitionPaid" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="scholarshipReceived">Tax-free scholarships/grants received</label>
+                    <input type="number" id="scholarshipReceived" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div id="spouseEducationSection" style="display: none;">
+                    <h4 style="color: var(--primary); margin-top: 1.5rem; margin-bottom: 1rem;">Spouse's Education Information</h4>
+                    
+                    <div class="form-group">
+                        <label for="spouseEnrolledStudent">Is your spouse enrolled at least half-time in a degree program?</label>
+                        <select id="spouseEnrolledStudent">
+                            <option value="no">No or Not Applicable</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseYearInSchool">If yes, what year of undergraduate study?</label>
+                        <select id="spouseYearInSchool">
+                            <option value="0">N/A or Graduate Student</option>
+                            <option value="1">1st Year</option>
+                            <option value="2">2nd Year</option>
+                            <option value="3">3rd Year</option>
+                            <option value="4">4th Year</option>
+                            <option value="5">5th+ Year</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseTuitionPaid">Spouse's qualified education expenses (tuition, fees, books)</label>
+                        <input type="number" id="spouseTuitionPaid" placeholder="$0" value="0" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseScholarshipReceived">Spouse's tax-free scholarships/grants received</label>
+                        <input type="number" id="spouseScholarshipReceived" placeholder="$0" value="0" min="0">
+                    </div>
+                </div>
+
+                <h4 style="color: var(--primary); margin-top: 1.5rem; margin-bottom: 1rem;">Other Credits Information</h4>
+
+                <div class="form-group">
+                    <label for="hasChildren">Do you have qualifying children/dependents?</label>
+                    <select id="hasChildren">
+                        <option value="no">No</option>
+                        <option value="yes">Yes</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="childcareExpenses">If yes, annual childcare expenses while working</label>
+                    <input type="number" id="childcareExpenses" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="retirementContributions">Contributions to IRA/401(k) this year</label>
+                    <input type="number" id="retirementContributions" placeholder="$0" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="claimedAsDependent">Can someone else claim you as a dependent?</label>
+                    <select id="claimedAsDependent">
+                        <option value="no">No</option>
+                        <option value="yes">Yes</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="healthInsuranceMarketplace">Do you have health insurance through the Marketplace?</label>
+                    <select id="healthInsuranceMarketplace">
+                        <option value="no">No</option>
+                        <option value="yes">Yes (credit typically claimed in advance)</option>
+                    </select>
+                </div>
+
+                <h4 style="color: var(--primary); margin-top: 1.5rem; margin-bottom: 1rem;">Itemized Deductions (Optional)</h4>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;">Most students use the standard deduction. Only fill this out if you think your itemized deductions exceed the standard deduction ($15,750 for single, $31,500 for married filing jointly).</p>
+
+                <div class="form-group">
+                    <label for="charitableContributions">Charitable Contributions (Cash donations to qualified organizations)</label>
+                    <input type="number" id="charitableContributions" placeholder="$0" value="0" min="0">
+                    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">Church tithing, donations to nonprofits, etc. Must have receipts.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="stateLocalTaxes">State and Local Taxes (SALT) - capped at $10,000</label>
+                    <input type="number" id="stateLocalTaxes" placeholder="$0" value="0" min="0">
+                    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">State income tax or sales tax, property tax</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="mortgageInterest">Mortgage Interest</label>
+                    <input type="number" id="mortgageInterest" placeholder="$0" value="0" min="0">
+                    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">Interest paid on home mortgage (Form 1098)</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="medicalExpenses">Medical & Dental Expenses (exceeding 7.5% of AGI)</label>
+                    <input type="number" id="medicalExpenses" placeholder="$0" value="0" min="0">
+                    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">Only the amount OVER 7.5% of your income is deductible</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="otherItemizedDeductions">Other Itemized Deductions</label>
+                    <input type="number" id="otherItemizedDeductions" placeholder="$0" value="0" min="0">
+                    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">Gambling losses (up to winnings), casualty losses, etc.</small>
+                </div>
+
+                <button class="btn" onclick="calculateTaxes()">Calculate My Taxes →</button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+                <button class="btn btn-secondary" onclick="switchTab(0)">← Back to Welcome</button>
+                <button class="btn btn-secondary" onclick="switchTab(2)">Next: Tax Results →</button>
+            </div>
+        </div>
+
+        <!-- Tab 2: Tax Calculation -->
+        <div class="tab-content" id="tab-2">
+            <div class="card">
+                <h2>Your Tax Calculation Results</h2>
+                <div id="calculationResults">
+                    <p style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                        Enter your income information and click "Calculate My Taxes" to see results.
+                    </p>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+                <button class="btn btn-secondary" onclick="switchTab(1)">← Back to Income Input</button>
+                <button class="btn btn-secondary" onclick="switchTab(3)">Next: AI Insights →</button>
+            </div>
+        </div>
+
+        <!-- Tab 3: AI Insights -->
+        <div class="tab-content" id="tab-3">
+            <div class="card">
+                <h2>AI-Powered Tax Insights</h2>
+                <div id="aiInsights">
+                    <p style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                        Calculate your taxes first to receive personalized AI insights about your tax situation.
+                    </p>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+                <button class="btn btn-secondary" onclick="switchTab(2)">← Back to Tax Results</button>
+                <button class="btn btn-secondary" onclick="switchTab(4)">Next: Tax Education →</button>
+            </div>
+        </div>
+
+        <!-- Tab 4: Education -->
+        <div class="tab-content" id="tab-4">
+            <div class="card">
+                <h2>Tax Education & Reference</h2>
+                
+                <h3>2025 Federal Tax Brackets</h3>
+                
+                <h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: var(--primary);">Single Filers</h4>
+                <table class="bracket-table">
+                    <thead>
+                        <tr>
+                            <th>Tax Rate</th>
+                            <th>Income Range</th>
+                            <th>Tax Owed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>10%</td>
+                            <td>$0 - $11,925</td>
+                            <td>10% of taxable income</td>
+                        </tr>
+                        <tr>
+                            <td>12%</td>
+                            <td>$11,926 - $48,475</td>
+                            <td>$1,192.50 + 12% of excess over $11,925</td>
+                        </tr>
+                        <tr>
+                            <td>22%</td>
+                            <td>$48,476 - $103,350</td>
+                            <td>$5,578.50 + 22% of excess over $48,475</td>
+                        </tr>
+                        <tr>
+                            <td>24%</td>
+                            <td>$103,351 - $197,300</td>
+                            <td>$17,651 + 24% of excess over $103,350</td>
+                        </tr>
+                        <tr>
+                            <td>32%</td>
+                            <td>$197,301 - $250,525</td>
+                            <td>$40,199 + 32% of excess over $197,300</td>
+                        </tr>
+                        <tr>
+                            <td>35%</td>
+                            <td>$250,526 - $626,350</td>
+                            <td>$57,231 + 35% of excess over $250,525</td>
+                        </tr>
+                        <tr>
+                            <td>37%</td>
+                            <td>Over $626,350</td>
+                            <td>$188,769.75 + 37% of excess over $626,350</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 2rem; margin-bottom: 1rem; color: var(--primary);">Married Filing Jointly</h4>
+                <table class="bracket-table">
+                    <thead>
+                        <tr>
+                            <th>Tax Rate</th>
+                            <th>Income Range</th>
+                            <th>Tax Owed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>10%</td>
+                            <td>$0 - $23,850</td>
+                            <td>10% of taxable income</td>
+                        </tr>
+                        <tr>
+                            <td>12%</td>
+                            <td>$23,851 - $96,950</td>
+                            <td>$2,385 + 12% of excess over $23,850</td>
+                        </tr>
+                        <tr>
+                            <td>22%</td>
+                            <td>$96,951 - $206,700</td>
+                            <td>$11,157 + 22% of excess over $96,950</td>
+                        </tr>
+                        <tr>
+                            <td>24%</td>
+                            <td>$206,701 - $394,600</td>
+                            <td>$35,302 + 24% of excess over $206,700</td>
+                        </tr>
+                        <tr>
+                            <td>32%</td>
+                            <td>$394,601 - $501,050</td>
+                            <td>$80,398 + 32% of excess over $394,600</td>
+                        </tr>
+                        <tr>
+                            <td>35%</td>
+                            <td>$501,051 - $751,600</td>
+                            <td>$114,462 + 35% of excess over $501,050</td>
+                        </tr>
+                        <tr>
+                            <td>37%</td>
+                            <td>Over $751,600</td>
+                            <td>$202,154.50 + 37% of excess over $751,600</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 2rem; margin-bottom: 1rem; color: var(--primary);">Head of Household</h4>
+                <table class="bracket-table">
+                    <thead>
+                        <tr>
+                            <th>Tax Rate</th>
+                            <th>Income Range</th>
+                            <th>Tax Owed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>10%</td>
+                            <td>$0 - $17,000</td>
+                            <td>10% of taxable income</td>
+                        </tr>
+                        <tr>
+                            <td>12%</td>
+                            <td>$17,001 - $64,850</td>
+                            <td>$1,700 + 12% of excess over $17,000</td>
+                        </tr>
+                        <tr>
+                            <td>22%</td>
+                            <td>$64,851 - $103,350</td>
+                            <td>$7,442 + 22% of excess over $64,850</td>
+                        </tr>
+                        <tr>
+                            <td>24%</td>
+                            <td>$103,351 - $197,300</td>
+                            <td>$15,912 + 24% of excess over $103,350</td>
+                        </tr>
+                        <tr>
+                            <td>32%</td>
+                            <td>$197,301 - $250,500</td>
+                            <td>$38,460 + 32% of excess over $197,300</td>
+                        </tr>
+                        <tr>
+                            <td>35%</td>
+                            <td>$250,501 - $626,350</td>
+                            <td>$55,484 + 35% of excess over $250,500</td>
+                        </tr>
+                        <tr>
+                            <td>37%</td>
+                            <td>Over $626,350</td>
+                            <td>$187,031.50 + 37% of excess over $626,350</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 2rem;">
+                    <h3>Standard Deduction (2025)</h3>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h4>Single</h4>
+                            <p>$15,750</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Married Filing Jointly</h4>
+                            <p>$31,500</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Head of Household</h4>
+                            <p>$23,625</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <h3>Tax Terms Glossary</h3>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h4>Gross Income</h4>
+                            <p>The total amount of money you earn from all sources before any deductions or taxes. This includes wages, salaries, tips, scholarships (taxable portion), investment income, and self-employment income.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Adjusted Gross Income (AGI)</h4>
+                            <p>Your gross income minus specific deductions called "adjustments to income" (such as student loan interest, educator expenses, or IRA contributions). AGI is the starting point for calculating your taxable income and determines eligibility for many tax benefits.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Standard Deduction</h4>
+                            <p>A flat dollar amount that reduces your taxable income. Most students and young professionals use the standard deduction rather than itemizing. The amount varies by filing status ($15,750 for single filers in 2025).</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Taxable Income</h4>
+                            <p>Your AGI minus either the standard deduction or itemized deductions. This is the actual amount of income that's subject to federal income tax. Tax brackets are applied to this number, not your gross income.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Tax Bracket</h4>
+                            <p>The percentage rate at which your income is taxed. The U.S. uses a progressive tax system with seven brackets (10%, 12%, 22%, 24%, 32%, 35%, 37%). You only pay the higher rate on income that falls within that bracket, not on all your income.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Marginal Tax Rate</h4>
+                            <p>The tax rate you pay on your last dollar of income. This is your highest tax bracket. For example, if your taxable income is $50,000 (single filer), your marginal rate is 22% because that's the bracket your last dollar falls into.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Effective Tax Rate</h4>
+                            <p>Your total tax liability divided by your total income, expressed as a percentage. This shows the average rate you actually pay on all your income. It's always lower than your marginal rate due to the standard deduction and progressive brackets.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>FICA Taxes</h4>
+                            <p>Federal Insurance Contributions Act taxes that fund Social Security (6.2% on wages up to $176,100 in 2025) and Medicare (1.45% on all wages). These are separate from income tax and are automatically withheld from W-2 wages.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Self-Employment Tax</h4>
+                            <p>If you earn $400+ from self-employment (1099 income, gig work, freelancing), you must pay both the employer and employee portions of Social Security and Medicare taxes, totaling 15.3% of your net self-employment income.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>W-2 Form</h4>
+                            <p>A tax form your employer sends you showing how much you earned and how much was withheld for taxes. You receive this by January 31st and use it to file your tax return. Each employer you worked for sends a separate W-2.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>1099 Form</h4>
+                            <p>A tax form reporting income that didn't come from an employer (freelance work, gig economy, contract work, interest, dividends). There are different types (1099-NEC for non-employee compensation, 1099-INT for interest, 1099-DIV for dividends). No taxes are withheld from 1099 income.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Withholding</h4>
+                            <p>Money your employer takes out of your paycheck and sends directly to the IRS on your behalf for taxes. The amount withheld is based on your W-4 form. Proper withholding helps you avoid owing large amounts when you file.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>W-4 Form</h4>
+                            <p>A form you complete when starting a job that tells your employer how much federal income tax to withhold from your paychecks. You can adjust this anytime if too much or too little is being withheld.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Estimated Quarterly Payments</h4>
+                            <p>Tax payments you make directly to the IRS four times per year (April 15, June 15, September 15, January 15) if you have income without withholding. Required if you expect to owe $1,000+ in taxes to avoid underpayment penalties.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Tax Liability</h4>
+                            <p>The total amount of tax you owe to the government for the year. This includes federal income tax, FICA taxes, and self-employment tax. Your actual amount due when filing depends on how much was already withheld or paid in estimated payments.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Tax Credit</h4>
+                            <p>A dollar-for-dollar reduction in the tax you owe. For example, a $1,000 tax credit reduces your tax bill by exactly $1,000. Common student credits include the American Opportunity Credit and Lifetime Learning Credit. Credits are more valuable than deductions.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Tax Deduction</h4>
+                            <p>An amount that reduces your taxable income, not your tax directly. For example, a $1,000 deduction saves you $120 in taxes if you're in the 12% bracket ($1,000 × 12%). Common student deductions include student loan interest (up to $2,500).</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Filing Status</h4>
+                            <p>Your tax category based on marital and family situation. The five statuses are: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse. Your status determines your standard deduction and tax brackets.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <h3>Common Tax Credits for Students</h3>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h4>American Opportunity Tax Credit (AOTC)</h4>
+                            <p><strong>Worth up to $2,500 per year</strong> (40% refundable, meaning you can get up to $1,000 back even if you owe no tax). Available for the first 4 years of undergraduate education. Must be enrolled at least half-time in a degree program. Covers tuition, fees, and course materials. Income limits: Phases out between $80,000-$90,000 (single) or $160,000-$180,000 (married filing jointly) of modified AGI.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Lifetime Learning Credit (LLC)</h4>
+                            <p><strong>Worth up to $2,000 per tax return</strong> (not per student). Available for undergraduate, graduate, and professional degree courses, including courses to acquire or improve job skills. No limit on number of years you can claim it. Not refundable. Covers tuition and fees only. Income limits: Phases out between $80,000-$90,000 (single) or $160,000-$180,000 (married filing jointly) of modified AGI. Cannot claim both AOTC and LLC for the same student in the same year.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Earned Income Tax Credit (EITC)</h4>
+                            <p><strong>Worth up to $632 for workers without children</strong> (2025). Fully refundable credit for low-to-moderate income workers. Students ages 19-24 who are full-time students for at least 5 months generally don't qualify unless they have a qualifying child. Must have earned income from employment or self-employment. Income limits for single filers without children: $18,591 (2025).</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Saver's Credit (Retirement Savings Contributions Credit)</h4>
+                            <p><strong>Worth up to $1,000 (single) or $2,000 (married filing jointly)</strong>. Available if you contribute to a retirement account (IRA, 401(k), 403(b), etc.). Must be 18 or older, not a full-time student, and not claimed as a dependent. Credit rate is 10%, 20%, or 50% of contributions (up to $2,000) depending on your AGI. Income limits (2025): $38,250 (single), $57,375 (head of household), $76,500 (married filing jointly).</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Child and Dependent Care Credit</h4>
+                            <p><strong>Worth 20-35% of qualifying expenses</strong> (up to $3,000 for one dependent or $6,000 for two or more). Available if you paid for care of a child under 13 or disabled dependent while you worked or looked for work. Maximum credit: $1,050 for one dependent or $2,100 for two or more dependents. Percentage depends on your AGI - higher earners get lower percentage. Common for student parents.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Premium Tax Credit (Health Insurance)</h4>
+                            <p><strong>Varies based on income and insurance costs</strong>. Helps lower monthly health insurance premiums if you buy coverage through the Health Insurance Marketplace. Available if your income is between 100-400% of federal poverty level and you're not eligible for other affordable coverage. Can be claimed in advance (monthly) or when filing taxes. Important for students not covered by parents' insurance or school plans.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <h3>Key Tax Terms for Students</h3>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h4>Adjusted Gross Income (AGI)</h4>
+                            <p>Your total income minus certain deductions (like student loan interest). This is the starting point for calculating your taxes.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Taxable Income</h4>
+                            <p>AGI minus the standard deduction (or itemized deductions). This is the amount actually subject to tax.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>FICA Taxes</h4>
+                            <p>Social Security (6.2%) and Medicare (1.45%) taxes. These are separate from income tax and apply to W-2 wages.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Self-Employment Tax</h4>
+                            <p>If you earn $400+ from gig work, you pay both employer and employee portions of FICA (15.3% total).</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>Estimated Quarterly Payments</h4>
+                            <p>If you have income without withholding (like 1099 work), you may need to pay taxes quarterly to avoid penalties.</p>
+                        </div>
+                        <div class="info-card">
+                            <h4>W-4 Form</h4>
+                            <p>Tell your employer how much to withhold from your paycheck. Adjust this to avoid owing money or getting large refunds.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <h3>Common Student Tax Scenarios</h3>
+                    
+                    <div class="insight-box">
+                        <h4>Scenario 1: Part-Time Job Only</h4>
+                        <p>If you only have W-2 income from a part-time job, your taxes are automatically withheld. You'll likely get a refund if you earned less than the standard deduction ($14,600 for single filers).</p>
+                    </div>
+
+                    <div class="insight-box">
+                        <h4>Scenario 2: Internship + Side Hustle</h4>
+                        <p>W-2 income has taxes withheld, but 1099 gig income doesn't. You'll owe both income tax AND self-employment tax on the 1099 income. Consider making quarterly estimated payments if you earn $1,000+ from gig work.</p>
+                    </div>
+
+                    <div class="insight-box">
+                        <h4>Scenario 3: Scholarship Exceeds Tuition</h4>
+                        <p>Scholarships are tax-free if used for tuition and fees. But if they exceed these costs and cover room/board, the excess is taxable income. Report this on your tax return.</p>
+                    </div>
+
+                    <div class="insight-box">
+                        <h4>Scenario 4: Multiple Part-Time Jobs</h4>
+                        <p>Each employer withholds as if it's your only job, which can lead to under-withholding. You might owe taxes at year-end. Consider adjusting your W-4 or making extra payments.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+                <button class="btn btn-secondary" onclick="switchTab(3)">← Back to AI Insights</button>
+                <button class="btn btn-secondary" onclick="switchTab(5)">Next: Student FAQs →</button>
+            </div>
+        </div>
+
+        <!-- Tab 5: Student FAQs -->
+        <div class="tab-content" id="tab-5">
+            <div class="card">
+                <h2>Student Tax FAQs - First-Time Filer Guide</h2>
+                <p style="color: #666; margin-bottom: 2rem;">Common questions students ask when filing taxes for the first time</p>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">🎓 The Big Dependency Question</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Can my parents still claim me?</h4>
+                        <p>This is the most critical starting point. Generally, if you are a <strong>full-time student under age 24</strong> and your parents provide <strong>more than half of your financial support</strong>, they can claim you as a dependent.</p>
+                        <p style="margin-top: 0.5rem; padding: 0.75rem; background: #f8f9fa; border-radius: 6px; font-size: 0.95rem;">
+                            <strong>Key factors:</strong> Did you pay for more than half of your housing, food, tuition, medical care, transportation, and other necessities? If your parents paid most of these costs (or you used their money/their credit), they likely can still claim you.
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">If they claim me, do I still need to file?</h4>
+                        <p><strong>Yes, if you earned more than the standard deduction</strong> (typically around $15,750 for single filers in 2025). Even if you earned less, you should often file anyway to get back any federal tax that was withheld from your paychecks.</p>
+                        <p style="margin-top: 0.5rem; padding: 0.75rem; background: #f0f7ed; border-radius: 6px; font-size: 0.95rem;">
+                            <strong>Pro tip:</strong> If you had any taxes withheld from your W-2 job and you earned below the standard deduction, filing a return will get you a refund check!
+                        </p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">How do I actually calculate "half of my own support"?</h4>
+                        <p>This is the technical test for dependency. Add up ALL your support for the year: tuition, room, board, clothing, medical, entertainment, transportation, etc.</p>
+                        <p style="margin-top: 0.75rem;"><strong>Important clarifications:</strong></p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li><strong>Student loans in your name:</strong> YES, these count as you supporting yourself if spent on your support</li>
+                            <li><strong>Scholarships:</strong> NO, these are generally disregarded in the support test (they don't count as support from you or your parents)</li>
+                            <li><strong>Part-time job earnings:</strong> Only count what you actually spent on your own support, not what you saved</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">📚 Education Credits & Deductions</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">What is the American Opportunity Tax Credit (AOTC)?</h4>
+                        <p>This is usually the <strong>"holy grail" for undergrads</strong>. It's worth up to <strong>$2,500 per year</strong> for the first four years of post-secondary education. Most importantly, <strong>up to $1,000 of it is refundable</strong>—meaning the IRS could send you a check even if you owe zero taxes.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f0f7ed; border-radius: 6px;">
+                            <strong>Requirements:</strong> Must be enrolled at least half-time in a degree program, in your first 4 years of undergrad, and have qualified education expenses (tuition, fees, required books).
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">What if I'm in Grad School?</h4>
+                        <p>Since the AOTC is for the first four years only, graduate students typically look at the <strong>Lifetime Learning Credit (LLC)</strong>. It's worth up to <strong>$2,000 per tax return</strong> and has no limit on how many years you can claim it, though it is <strong>non-refundable</strong> (can only reduce tax you owe to $0, not create a refund).</p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">Can I deduct my student loan interest?</h4>
+                        <p><strong>Yes!</strong> You can often deduct up to <strong>$2,500 of the interest</strong> you paid on qualified student loans, even if you don't itemize your deductions. This is an "above-the-line" deduction that reduces your Adjusted Gross Income (AGI).</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px;">
+                            <strong>Note:</strong> You'll receive Form 1098-E from your loan servicer if you paid $600+ in interest. Income limits apply for this deduction.
+                        </p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">💵 Income & Documentation</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Is my scholarship taxable?</h4>
+                        <p>Money used for <strong>tuition, fees, and required books is generally tax-free</strong>. However, if you used scholarship funds for <strong>room and board, travel, or optional expenses</strong>, that portion is usually considered <strong>taxable income</strong>.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f8f9fa; border-radius: 6px;">
+                            <strong>Example:</strong> If you received a $20,000 scholarship and tuition/fees were $15,000, the extra $5,000 used for housing is taxable income you must report.
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">What is a 1098-T?</h4>
+                        <p>This is the form your school sends you (usually by January 31st). It reports how much <strong>tuition you paid</strong> (Box 1) and how much <strong>scholarship money you received</strong> (Box 5). You need this form to claim any education credits like the AOTC or LLC.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f0f7ed; border-radius: 6px;">
+                            <strong>Where to find it:</strong> Check your school's student portal or financial aid office. Don't wait until April to look for it!
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">What do I do with my "Side Hustle" income?</h4>
+                        <p>If you did gig work (DoorDash, Uber, freelance design, tutoring, etc.) and made <strong>more than $400</strong>, you likely owe <strong>self-employment tax</strong> (15.3% for Social Security and Medicare). Students often forget that <strong>1099-NEC income isn't "tax-free"</strong> just because it didn't have withholdings.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px;">
+                            <strong>Important:</strong> You'll need to file Schedule C (business income) and Schedule SE (self-employment tax). Consider making quarterly estimated payments if you earn significant 1099 income.
+                        </p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">Does my Pell Grant count as income?</h4>
+                        <p>Similar to scholarships, it depends on what it was spent on. <strong>If it covered tuition and fees, it's tax-free.</strong> If it covered <strong>room and board or living expenses</strong>, that portion is <strong>taxable income</strong>.</p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">📝 Filing Mechanics</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Do I have to pay to file?</h4>
+                        <p><strong>No!</strong> Most students qualify for <strong>IRS Free File</strong> if their income is below a certain threshold (usually $79,000 for 2025). You can file both federal and many state returns completely free through IRS-partnered software.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f0f7ed; border-radius: 6px;">
+                            <strong>Free options:</strong> IRS Free File (irs.gov/freefile), FreeTaxUSA, Cash App Taxes, and others. Avoid paying $50-100+ for simple student returns!
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">When is the deadline?</h4>
+                        <p>For the <strong>2025 tax year</strong>, the deadline is <strong>April 15, 2026</strong> (or the next business day if April 15 falls on a weekend/holiday).</p>
+                        <p style="margin-top: 0.75rem;">If you need more time, you can file Form 4868 for an automatic 6-month extension to October 15. However, this extends the time to <em>file</em>, not the time to <em>pay</em>—you still need to pay any tax owed by April 15 to avoid penalties.</p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">What do I do if I haven't received my W-2 by February?</h4>
+                        <p>Employers must send W-2s by <strong>January 31st</strong>. If you haven't received it by mid-February:</p>
+                        <ol style="margin-left: 1.5rem; margin-top: 0.75rem;">
+                            <li><strong>Contact your employer first</strong> - they may have an old address or it got lost in the mail</li>
+                            <li><strong>Contact the IRS</strong> after February 14 if still missing (call 800-829-1040)</li>
+                            <li><strong>File anyway using Form 4852</strong> (Substitute for W-2) if you can't get it by the deadline</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">📋 Itemized Deductions Guide</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Should I itemize or take the standard deduction?</h4>
+                        <p><strong>Most students should take the standard deduction.</strong> It's simple, requires no documentation, and for 2025 is:</p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.75rem;">
+                            <li><strong>Single:</strong> $15,750</li>
+                            <li><strong>Married Filing Jointly:</strong> $31,500</li>
+                            <li><strong>Head of Household:</strong> $23,625</li>
+                        </ul>
+                        <p style="padding: 0.75rem; background: #f0f7ed; border-radius: 6px; margin-top: 0.75rem;">
+                            <strong>When to itemize:</strong> Only if your total itemized deductions exceed the standard deduction. This calculator automatically uses whichever is higher!
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Charitable Contributions (Most Common for Religious Students)</h4>
+                        <p><strong>What qualifies:</strong> Cash or property donations to qualified 501(c)(3) organizations (churches, temples, mosques, synagogues, charities, nonprofits).</p>
+                        <p style="margin-top: 0.75rem;"><strong>Examples:</strong></p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li>Church tithing (typically 10% of income for many faiths)</li>
+                            <li>Donations to religious organizations</li>
+                            <li>Donations to Red Cross, Goodwill, United Way, etc.</li>
+                            <li>Donations to universities and schools</li>
+                            <li>Food bank donations</li>
+                        </ul>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px;">
+                            <strong>Record keeping:</strong> Keep receipts, bank statements, or acknowledgment letters. For donations $250+, you MUST have written acknowledgment from the organization. For non-cash donations over $500, file Form 8283.
+                        </p>
+                        <p style="margin-top: 0.75rem;"><strong>Limits:</strong> Generally up to 60% of your AGI for cash contributions, but most students won't hit this limit.</p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">State and Local Taxes (SALT)</h4>
+                        <p><strong>What qualifies:</strong> State income taxes OR state sales taxes (pick one), plus property taxes.</p>
+                        <p style="margin-top: 0.75rem;"><strong>IMPORTANT CAP:</strong> Maximum deduction of <strong>$10,000</strong> total ($5,000 if married filing separately).</p>
+                        <p style="margin-top: 0.75rem;"><strong>For students:</strong> Usually minimal since most students have low income. You can deduct state taxes withheld from your W-2 (Box 17) or if you paid estimated state taxes.</p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Mortgage Interest</h4>
+                        <p><strong>What qualifies:</strong> Interest paid on a mortgage for your primary residence or second home.</p>
+                        <p style="margin-top: 0.75rem;"><strong>For students:</strong> Only relevant if you own a home. Your lender sends Form 1098 showing the interest amount. You can deduct interest on up to $750,000 of mortgage debt ($375,000 if married filing separately).</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f8f9fa; border-radius: 6px;">
+                            <strong>Note:</strong> Student loan interest is NOT an itemized deduction—it's an "above-the-line" deduction (up to $2,500) that you can take even with the standard deduction!
+                        </p>
+                    </div>
+
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Medical and Dental Expenses</h4>
+                        <p><strong>What qualifies:</strong> Medical, dental, and vision expenses that exceed <strong>7.5% of your AGI</strong>.</p>
+                        <p style="margin-top: 0.75rem;"><strong>Examples:</strong></p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li>Doctor visits, surgery, hospital stays</li>
+                            <li>Prescription medications</li>
+                            <li>Dental work (cleanings, fillings, braces, root canals)</li>
+                            <li>Eye exams, glasses, contact lenses, LASIK</li>
+                            <li>Mental health therapy</li>
+                            <li>Health insurance premiums (if not paid with pre-tax dollars)</li>
+                            <li>Medical travel (transportation to/from medical care)</li>
+                        </ul>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px;">
+                            <strong>High threshold:</strong> Most students won't meet the 7.5% threshold unless they had major medical expenses. Example: If your AGI is $30,000, you can only deduct medical expenses over $2,250.
+                        </p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">Other Common Itemized Deductions</h4>
+                        <p><strong>Gambling losses:</strong> You can deduct gambling losses up to the amount of gambling winnings (reported on your return). You must have documentation (receipts, tickets, statements).</p>
+                        <p style="margin-top: 0.75rem;"><strong>Casualty and theft losses:</strong> Only losses from federally declared disasters in 2025.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f8f9fa; border-radius: 6px;">
+                            <strong>What's NOT deductible anymore:</strong> The 2017 tax law eliminated many itemized deductions including:
+                        </p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li>❌ Unreimbursed employee expenses (work clothes, job search, union dues)</li>
+                            <li>❌ Tax preparation fees</li>
+                            <li>❌ Investment advisory fees</li>
+                            <li>❌ Safe deposit box fees</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">🌎 Multi-State & Complex Situations</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">What if I lived in a different state for my internship?</h4>
+                        <p>This is huge for students who intern out of state. <strong>You usually need to file TWO state returns:</strong></p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.75rem;">
+                            <li><strong>Resident return</strong> in your home state (where you normally live/go to school)</li>
+                            <li><strong>Non-resident return</strong> in the state where you earned the money during your internship</li>
+                        </ul>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px;">
+                            <strong>Good news:</strong> Most states give you a credit for taxes paid to other states, so you won't be double-taxed. But you still need to file both returns.
+                        </p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">How does the "support test" work if I had student loans?</h4>
+                        <p>This is the technical question for dependency. Student loans <strong>in your name</strong> count as <strong>YOU supporting yourself</strong> if the money was spent on your support (tuition, housing, food, etc.). However, <strong>Parent PLUS loans</strong> in your parent's name count as support from them.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f8f9fa; border-radius: 6px;">
+                            <strong>Example:</strong> You took out $15,000 in student loans for tuition and housing, worked part-time earning $8,000, and your parents gave you $5,000. Total support = $28,000. You provided $23,000 (82%), so you likely provided more than half of your own support.
+                        </p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">💰 Digital Assets & Side Income</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">Do I owe taxes on my crypto or Robinhood trades if I didn't "cash out" to my bank?</h4>
+                        <p><strong>YES!</strong> Many students think they only owe tax when they move money to a bank account. They're often surprised to learn that <strong>trading one coin for another</strong> or <strong>selling a stock for a gain</strong> within the app is a <strong>taxable event</strong>.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px;">
+                            <strong>Example:</strong> You bought Bitcoin for $1,000 and later traded it for Ethereum when the Bitcoin was worth $1,500. You have a $500 taxable gain, even though you never withdrew to your bank account.
+                        </p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">I received a prize/research grant—is that a "scholarship"?</h4>
+                        <p>If it wasn't used specifically for <strong>tuition or required books</strong>, it's generally <strong>taxable income</strong>. Research grants, awards, prizes, and stipends are usually taxable.</p>
+                        <p style="margin-top: 0.75rem;">Students often ask if they need a W-2 for this—<strong>usually it comes on a 1099-MISC</strong> (Box 3 for prizes/awards) or just needs to be reported as "Other Income" on Schedule 1.</p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">🛠️ Practical "First-Timer" Logistics</h3>
+                    
+                    <div class="info-card" style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--primary);">What happens if I make a mistake?</h4>
+                        <p>First-time filers are often terrified of the IRS. Don't panic! If you realize you made an error, you can file an <strong>Amended Return using Form 1040-X</strong>. You generally have <strong>three years</strong> from the original filing deadline to fix an error.</p>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f0f7ed; border-radius: 6px;">
+                            <strong>Common student mistakes:</strong> Forgot to report 1099 income, claimed wrong education credit, forgot state return, didn't report scholarship income. All fixable!
+                        </p>
+                    </div>
+
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">Can I deduct the cost of my CPA review course or professional dues (like Beta Alpha Psi)?</h4>
+                        <p><strong>Usually, no.</strong> These are considered "unreimbursed employee expenses" or personal educational expenses. After the 2017 tax law changes, most employees can't deduct job-related expenses anymore.</p>
+                        <p style="margin-top: 0.75rem;">However, if you're <strong>self-employed</strong> and the expense is directly related to your business, you might be able to deduct it on Schedule C.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">💑 Marriage & Filing Status</h3>
+                    
+                    <div class="info-card">
+                        <h4 style="color: var(--primary);">If I'm married and my spouse also has a student loan, how does that change things?</h4>
+                        <p>This is a common question! For most young married couples, <strong>Married Filing Jointly</strong> is better because:</p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.75rem;">
+                            <li>Wider tax brackets (you pay less tax)</li>
+                            <li>Higher standard deduction ($31,500 vs. $15,750 each)</li>
+                            <li>Both can claim student loan interest deduction (combined up to $2,500)</li>
+                            <li>Easier to qualify for education credits (higher income limits)</li>
+                        </ul>
+                        <p style="margin-top: 0.75rem; padding: 0.75rem; background: #f8f9fa; border-radius: 6px;">
+                            <strong>When Married Filing Separately might be better:</strong> If one spouse has income-driven student loan repayment plans (to keep the payment calculation based only on their income) or significant medical expenses. Run the numbers both ways!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+                <button class="btn btn-secondary" onclick="switchTab(4)">← Back to Tax Education</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show/hide spouse education section based on filing status
+        function updateSpouseEducationVisibility() {
+            const filingStatus = document.getElementById('filingStatus').value;
+            const spouseSection = document.getElementById('spouseEducationSection');
+            
+            if (filingStatus === 'married') {
+                spouseSection.style.display = 'block';
+            } else {
+                spouseSection.style.display = 'none';
+                // Reset spouse fields when hidden
+                document.getElementById('spouseEnrolledStudent').value = 'no';
+                document.getElementById('spouseYearInSchool').value = '0';
+                document.getElementById('spouseTuitionPaid').value = '0';
+                document.getElementById('spouseScholarshipReceived').value = '0';
+            }
+        }
+        
+        // Add event listener when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const filingStatusSelect = document.getElementById('filingStatus');
+            if (filingStatusSelect) {
+                filingStatusSelect.addEventListener('change', updateSpouseEducationVisibility);
+                // Initialize visibility on page load
+                updateSpouseEducationVisibility();
+            }
+        });
+    
+        // Tax calculation data for 2025
+        const taxBrackets2025 = {
+            single: [
+                { limit: 11925, rate: 0.10, base: 0 },
+                { limit: 48475, rate: 0.12, base: 1192.50 },
+                { limit: 103350, rate: 0.22, base: 5578.50 },
+                { limit: 197300, rate: 0.24, base: 17651 },
+                { limit: 250525, rate: 0.32, base: 40199 },
+                { limit: 626350, rate: 0.35, base: 57231 },
+                { limit: Infinity, rate: 0.37, base: 188769.75 }
+            ],
+            married: [
+                { limit: 23850, rate: 0.10, base: 0 },
+                { limit: 96950, rate: 0.12, base: 2385 },
+                { limit: 206700, rate: 0.22, base: 11157 },
+                { limit: 394600, rate: 0.24, base: 35302 },
+                { limit: 501050, rate: 0.32, base: 80398 },
+                { limit: 751600, rate: 0.35, base: 114462 },
+                { limit: Infinity, rate: 0.37, base: 202154.50 }
+            ],
+            hoh: [
+                { limit: 17000, rate: 0.10, base: 0 },
+                { limit: 64850, rate: 0.12, base: 1700 },
+                { limit: 103350, rate: 0.22, base: 7442 },
+                { limit: 197300, rate: 0.24, base: 15912 },
+                { limit: 250500, rate: 0.32, base: 38460 },
+                { limit: 626350, rate: 0.35, base: 55484 },
+                { limit: Infinity, rate: 0.37, base: 187031.50 }
+            ]
+        };
+
+        const standardDeduction2025 = {
+            single: 15750,
+            married: 31500,
+            hoh: 23625
+        };
+
+        function calculateTaxCredits(filingStatus, totalIncome) {
+            let credits = [];
+            let totalCredits = 0;
+
+            // Get credit-related inputs
+            const enrolledStudent = document.getElementById('enrolledStudent').value;
+            const yearInSchool = parseInt(document.getElementById('yearInSchool').value);
+            const tuitionPaid = parseFloat(document.getElementById('tuitionPaid').value) || 0;
+            const scholarshipReceived = parseFloat(document.getElementById('scholarshipReceived').value) || 0;
+            
+            // Spouse education information
+            const spouseEnrolledStudent = document.getElementById('spouseEnrolledStudent').value;
+            const spouseYearInSchool = parseInt(document.getElementById('spouseYearInSchool').value);
+            const spouseTuitionPaid = parseFloat(document.getElementById('spouseTuitionPaid').value) || 0;
+            const spouseScholarshipReceived = parseFloat(document.getElementById('spouseScholarshipReceived').value) || 0;
+            
+            const hasChildren = document.getElementById('hasChildren').value;
+            const childcareExpenses = parseFloat(document.getElementById('childcareExpenses').value) || 0;
+            const retirementContributions = parseFloat(document.getElementById('retirementContributions').value) || 0;
+            const claimedAsDependent = document.getElementById('claimedAsDependent').value;
+
+            // Calculate net qualified education expenses for both taxpayer and spouse
+            const netEducationExpenses = Math.max(0, tuitionPaid - scholarshipReceived);
+            const spouseNetEducationExpenses = Math.max(0, spouseTuitionPaid - spouseScholarshipReceived);
+
+            // Income limits for education credits (MAGI - simplified as total income here)
+            const educationCreditPhaseoutStart = filingStatus === 'married' ? 160000 : 80000;
+            const educationCreditPhaseoutEnd = filingStatus === 'married' ? 180000 : 90000;
+            
+            // Calculate phase-out percentage
+            let educationCreditPercentage = 1;
+            if (totalIncome > educationCreditPhaseoutStart) {
+                if (totalIncome >= educationCreditPhaseoutEnd) {
+                    educationCreditPercentage = 0;
+                } else {
+                    educationCreditPercentage = 1 - ((totalIncome - educationCreditPhaseoutStart) / (educationCreditPhaseoutEnd - educationCreditPhaseoutStart));
+                }
+            }
+
+            // American Opportunity Tax Credit (AOTC) - can claim for multiple students
+            // Taxpayer's AOTC
+            if (enrolledStudent === 'yes' && yearInSchool >= 1 && yearInSchool <= 4 && netEducationExpenses > 0 && educationCreditPercentage > 0) {
+                // AOTC: 100% of first $2,000 + 25% of next $2,000 = max $2,500 per student
+                let aotc = Math.min(2000, netEducationExpenses) + Math.min(2000, Math.max(0, netEducationExpenses - 2000)) * 0.25;
+                aotc = Math.min(2500, aotc) * educationCreditPercentage;
+                
+                if (aotc > 0) {
+                    credits.push({
+                        name: 'American Opportunity Tax Credit (AOTC) - You',
+                        amount: aotc,
+                        refundable: aotc * 0.4, // 40% is refundable
+                        description: `Year ${yearInSchool} of undergrad`
+                    });
+                    totalCredits += aotc;
+                }
+            }
+            
+            // Spouse's AOTC (separate credit, can be claimed in addition to taxpayer's)
+            if (spouseEnrolledStudent === 'yes' && spouseYearInSchool >= 1 && spouseYearInSchool <= 4 && spouseNetEducationExpenses > 0 && educationCreditPercentage > 0) {
+                let spouseAotc = Math.min(2000, spouseNetEducationExpenses) + Math.min(2000, Math.max(0, spouseNetEducationExpenses - 2000)) * 0.25;
+                spouseAotc = Math.min(2500, spouseAotc) * educationCreditPercentage;
+                
+                if (spouseAotc > 0) {
+                    credits.push({
+                        name: 'American Opportunity Tax Credit (AOTC) - Spouse',
+                        amount: spouseAotc,
+                        refundable: spouseAotc * 0.4,
+                        description: `Year ${spouseYearInSchool} of undergrad`
+                    });
+                    totalCredits += spouseAotc;
+                }
+            }
+            
+            // Lifetime Learning Credit (LLC)
+            // IRS Rule: You CAN claim both AOTC and LLC on the same return IF they're for DIFFERENT students
+            // You just can't claim both for the SAME student
+            
+            // Calculate LLC for taxpayer if they didn't get AOTC
+            const taxpayerGetsAOTC = (enrolledStudent === 'yes' && yearInSchool >= 1 && yearInSchool <= 4 && netEducationExpenses > 0);
+            const spouseGetsAOTC = (spouseEnrolledStudent === 'yes' && spouseYearInSchool >= 1 && spouseYearInSchool <= 4 && spouseNetEducationExpenses > 0);
+            
+            let llcExpensesEligible = 0;
+            let llcDescription = '';
+            
+            // Taxpayer can get LLC if they didn't get AOTC
+            if (!taxpayerGetsAOTC && enrolledStudent === 'yes' && netEducationExpenses > 0) {
+                llcExpensesEligible += netEducationExpenses;
+                llcDescription = 'Graduate or 5+ year undergrad';
+            }
+            
+            // Spouse can get LLC if they didn't get AOTC
+            if (!spouseGetsAOTC && spouseEnrolledStudent === 'yes' && spouseNetEducationExpenses > 0) {
+                llcExpensesEligible += spouseNetEducationExpenses;
+                if (llcDescription) {
+                    llcDescription = 'Both in graduate/5+ year programs';
+                } else {
+                    llcDescription = 'Spouse in graduate/5+ year program';
+                }
+            }
+            
+            // LLC: 20% of first $10,000 in COMBINED expenses = max $2,000 per return
+            if (llcExpensesEligible > 0 && educationCreditPercentage > 0) {
+                let llc = Math.min(10000, llcExpensesEligible) * 0.20 * educationCreditPercentage;
+                
+                if (llc > 0) {
+                    credits.push({
+                        name: 'Lifetime Learning Credit (LLC)',
+                        amount: llc,
+                        refundable: 0, // Not refundable
+                        description: llcDescription
+                    });
+                    totalCredits += llc;
+                }
+            }
+
+            // Earned Income Tax Credit (EITC) - simplified for students without children
+            const earnedIncome = parseFloat(document.getElementById('w2Wages').value || 0) + parseFloat(document.getElementById('gig1099').value || 0);
+            const eitcLimit = 18591; // 2025 limit for single filers without children
+            
+            if (claimedAsDependent === 'no' && earnedIncome > 0 && earnedIncome <= eitcLimit && hasChildren === 'no') {
+                // Simplified EITC calculation for workers without children
+                // Phases in at 7.65% up to $8,260, then phases out
+                let eitc = 0;
+                if (earnedIncome <= 8260) {
+                    eitc = earnedIncome * 0.0765;
+                } else if (earnedIncome <= 12614) {
+                    eitc = 632; // Max credit
+                } else {
+                    eitc = Math.max(0, 632 - (earnedIncome - 12614) * 0.0765);
+                }
+                
+                if (eitc > 0) {
+                    credits.push({
+                        name: 'Earned Income Tax Credit (EITC)',
+                        amount: eitc,
+                        refundable: eitc, // Fully refundable
+                        description: 'Low-to-moderate income worker'
+                    });
+                    totalCredits += eitc;
+                }
+            }
+
+            // Saver's Credit (Retirement Savings Contributions Credit)
+            const saversLimitSingle = 38250;
+            const saversLimitMarried = 76500;
+            const saversLimit = filingStatus === 'married' ? saversLimitMarried : saversLimitSingle;
+            
+            if (claimedAsDependent === 'no' && retirementContributions > 0 && totalIncome <= saversLimit) {
+                let creditRate = 0;
+                // Determine credit rate based on income
+                if (filingStatus === 'single') {
+                    if (totalIncome <= 23750) creditRate = 0.50;
+                    else if (totalIncome <= 26000) creditRate = 0.20;
+                    else if (totalIncome <= 38250) creditRate = 0.10;
+                } else if (filingStatus === 'married') {
+                    if (totalIncome <= 47500) creditRate = 0.50;
+                    else if (totalIncome <= 52000) creditRate = 0.20;
+                    else if (totalIncome <= 76500) creditRate = 0.10;
+                }
+                
+                const maxContribution = filingStatus === 'married' ? 4000 : 2000;
+                const saversCredit = Math.min(retirementContributions, maxContribution) * creditRate;
+                
+                if (saversCredit > 0) {
+                    credits.push({
+                        name: "Saver's Credit",
+                        amount: saversCredit,
+                        refundable: 0,
+                        description: 'Retirement contributions'
+                    });
+                    totalCredits += saversCredit;
+                }
+            }
+
+            // Child and Dependent Care Credit
+            if (hasChildren === 'yes' && childcareExpenses > 0) {
+                // Percentage based on AGI - simplified to 20-35%
+                let percentage = 0.35;
+                if (totalIncome > 15000) {
+                    percentage = Math.max(0.20, 0.35 - Math.floor((totalIncome - 15000) / 2000) * 0.01);
+                }
+                
+                const maxExpenses = 3000; // For one dependent
+                const childcareCredit = Math.min(childcareExpenses, maxExpenses) * percentage;
+                
+                if (childcareCredit > 0) {
+                    credits.push({
+                        name: 'Child and Dependent Care Credit',
+                        amount: childcareCredit,
+                        refundable: 0,
+                        description: 'Childcare while working'
+                    });
+                    totalCredits += childcareCredit;
+                }
+            }
+
+            return { credits, totalCredits };
+        }
+
+        function switchTab(index) {
+            // Update tab buttons
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach((tab, i) => {
+                if (i === index) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+
+            // Update tab content
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach((content, i) => {
+                if (i === index) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            });
+
+            // Scroll to top of page smoothly
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        function calculateFederalTax(taxableIncome, filingStatus) {
+            const brackets = taxBrackets2025[filingStatus];
+            let tax = 0;
+            let prevLimit = 0;
+            let breakdown = [];
+
+            for (let bracket of brackets) {
+                if (taxableIncome > prevLimit) {
+                    const incomeInBracket = Math.min(taxableIncome, bracket.limit) - prevLimit;
+                    const taxInBracket = incomeInBracket * bracket.rate;
+                    tax += taxInBracket;
+                    
+                    if (incomeInBracket > 0) {
+                        breakdown.push({
+                            rate: (bracket.rate * 100).toFixed(0) + '%',
+                            income: incomeInBracket,
+                            tax: taxInBracket
+                        });
+                    }
+                    
+                    prevLimit = bracket.limit;
+                    
+                    if (taxableIncome <= bracket.limit) break;
+                }
+            }
+
+            return { tax, breakdown };
+        }
+
+        function calculateTaxes() {
+            // Get input values
+            const filingStatus = document.getElementById('filingStatus').value;
+            const w2Wages = parseFloat(document.getElementById('w2Wages').value) || 0;
+            const federalWithheld = parseFloat(document.getElementById('federalWithheld').value) || 0;
+            const scholarships = parseFloat(document.getElementById('scholarships').value) || 0;
+            const gig1099 = parseFloat(document.getElementById('gig1099').value) || 0;
+            const tips = parseFloat(document.getElementById('tips').value) || 0;
+            const investment = parseFloat(document.getElementById('investment').value) || 0;
+            const other = parseFloat(document.getElementById('other').value) || 0;
+
+            // Get itemized deduction inputs
+            const charitableContributions = parseFloat(document.getElementById('charitableContributions').value) || 0;
+            const stateLocalTaxes = Math.min(parseFloat(document.getElementById('stateLocalTaxes').value) || 0, 10000); // SALT cap
+            const mortgageInterest = parseFloat(document.getElementById('mortgageInterest').value) || 0;
+            const medicalExpenses = parseFloat(document.getElementById('medicalExpenses').value) || 0;
+            const otherItemizedDeductions = parseFloat(document.getElementById('otherItemizedDeductions').value) || 0;
+
+            // Calculate totals
+            const totalIncome = w2Wages + scholarships + gig1099 + tips + investment + other;
+            const standardDeduction = standardDeduction2025[filingStatus];
+            
+            // Calculate total itemized deductions
+            const totalItemizedDeductions = charitableContributions + stateLocalTaxes + mortgageInterest + medicalExpenses + otherItemizedDeductions;
+            
+            // Use the greater of standard or itemized deduction
+            const deductionUsed = Math.max(standardDeduction, totalItemizedDeductions);
+            const usingItemized = totalItemizedDeductions > standardDeduction;
+            
+            const taxableIncome = Math.max(0, totalIncome - deductionUsed);
+
+            // Calculate federal tax
+            const { tax: federalTax, breakdown: taxBreakdown } = calculateFederalTax(taxableIncome, filingStatus);
+
+            // Calculate FICA (only on W-2 wages and tips)
+            const ficaBase = w2Wages + tips;
+            const socialSecurity = Math.min(ficaBase, 176100) * 0.062; // 2025 SS wage base
+            const medicare = ficaBase * 0.0145;
+            const ficaTotal = socialSecurity + medicare;
+
+            // Calculate self-employment tax (on 1099 income)
+            const selfEmploymentTax = gig1099 > 400 ? gig1099 * 0.9235 * 0.153 : 0;
+
+            // Calculate tax credits
+            const { credits, totalCredits } = calculateTaxCredits(filingStatus, totalIncome);
+
+            // Total tax liability before credits
+            const taxBeforeCredits = federalTax + ficaTotal + selfEmploymentTax;
+            
+            // Apply non-refundable credits first (can't reduce tax below 0)
+            const nonRefundableCredits = credits.reduce((sum, c) => sum + (c.amount - c.refundable), 0);
+            const taxAfterNonRefundable = Math.max(0, taxBeforeCredits - nonRefundableCredits);
+            
+            // Apply refundable credits (can create negative tax = refund)
+            const refundableCredits = credits.reduce((sum, c) => sum + c.refundable, 0);
+            const totalTax = taxAfterNonRefundable - refundableCredits;
+            
+            // Calculate refund or amount owed based on withholding
+            // Only federal income tax can be refunded from withholding (not FICA or SE tax)
+            const refundOrOwed = federalWithheld - federalTax + (totalCredits - (taxBeforeCredits - federalTax));
+            
+            const effectiveRate = totalIncome > 0 ? (Math.max(0, totalTax) / totalIncome * 100) : 0;
+
+            // Display results
+            displayResults({
+                totalIncome,
+                standardDeduction,
+                deductionUsed,
+                usingItemized,
+                totalItemizedDeductions,
+                taxableIncome,
+                federalTax,
+                ficaTotal,
+                selfEmploymentTax,
+                taxBeforeCredits,
+                credits,
+                totalCredits,
+                totalTax,
+                effectiveRate,
+                taxBreakdown,
+                w2Wages,
+                gig1099,
+                filingStatus,
+                federalWithheld,
+                refundOrOwed
+            });
+
+            // Generate AI insights
+            generateAIInsights({
+                totalIncome,
+                w2Wages,
+                gig1099,
+                scholarships,
+                federalTax,
+                selfEmploymentTax,
+                credits,
+                totalCredits,
+                totalTax,
+                effectiveRate,
+                filingStatus,
+                federalWithheld,
+                refundOrOwed
+            });
+
+            // Switch to results tab
+            switchTab(2);
+        }
+
+        function displayResults(data) {
+            const html = `
+                <div class="result-card">
+                    <h3 style="margin-bottom: 1rem;">Income Summary</h3>
+                    <div class="result-row">
+                        <span class="result-label">Total Gross Income</span>
+                        <span class="result-value">$${data.totalIncome.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">${data.usingItemized ? 'Itemized Deductions' : 'Standard Deduction'}</span>
+                        <span class="result-value">-$${data.deductionUsed.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    ${data.usingItemized ? `
+                    <div style="padding: 0.5rem; background: #f0f7ed; border-radius: 6px; margin: 0.5rem 0; font-size: 0.9rem;">
+                        <strong>✓ Using Itemized Deductions</strong> - Your itemized deductions ($${data.totalItemizedDeductions.toLocaleString()}) exceed the standard deduction ($${data.standardDeduction.toLocaleString()})
+                    </div>
+                    ` : ''}
+                    <div class="result-row">
+                        <span class="result-label">Taxable Income</span>
+                        <span class="result-value">$${data.taxableIncome.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                </div>
+
+                ${data.taxBreakdown.length > 0 ? `
+                <div class="chart-container">
+                    <h3>Federal Tax by Bracket</h3>
+                    <div class="bar-chart">
+                        ${data.taxBreakdown.map(b => `
+                            <div class="bar-item">
+                                <div class="bar-label">${b.rate} bracket</div>
+                                <div class="bar-container">
+                                    <div class="bar-fill" style="width: ${(b.income / data.taxableIncome * 100)}%">
+                                        $${b.tax.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0})}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+
+                <div class="result-card">
+                    <h3 style="margin-bottom: 1rem;">Tax Breakdown</h3>
+                    <div class="result-row">
+                        <span class="result-label">Federal Income Tax</span>
+                        <span class="result-value">$${data.federalTax.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">FICA Taxes (Social Security + Medicare)</span>
+                        <span class="result-value">$${data.ficaTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    ${data.selfEmploymentTax > 0 ? `
+                    <div class="result-row">
+                        <span class="result-label">Self-Employment Tax (on 1099 income)</span>
+                        <span class="result-value">$${data.selfEmploymentTax.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    ` : ''}
+                    <div class="result-row" style="border-top: 1px solid #ddd; padding-top: 0.5rem; margin-top: 0.5rem;">
+                        <span class="result-label">Tax Before Credits</span>
+                        <span class="result-value">$${data.taxBeforeCredits.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    ${data.credits && data.credits.length > 0 ? data.credits.map(credit => `
+                    <div class="result-row" style="color: #2d5016;">
+                        <span class="result-label">− ${credit.name}</span>
+                        <span class="result-value">-$${credit.amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    `).join('') : ''}
+                    <div class="result-row" style="border-top: 2px solid var(--primary); padding-top: 0.5rem; margin-top: 0.5rem; font-weight: 600; font-size: 1.1rem;">
+                        <span class="result-label">${data.totalTax < 0 ? 'Expected Refund' : 'Total Tax Liability'}</span>
+                        <span class="result-value" style="color: ${data.totalTax < 0 ? '#2d5016' : 'inherit'};">${data.totalTax < 0 ? '+' : ''}$${Math.abs(data.totalTax).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    ${data.federalWithheld > 0 ? `
+                    <div class="result-row" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed #ccc;">
+                        <span class="result-label">Federal Tax Already Withheld</span>
+                        <span class="result-value">$${data.federalWithheld.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="result-row" style="background: ${data.refundOrOwed > 0 ? '#e8f5e0' : '#fff3cd'}; padding: 0.75rem; border-radius: 8px; margin-top: 0.5rem; font-weight: 700; font-size: 1.15rem;">
+                        <span class="result-label">${data.refundOrOwed > 0 ? '💰 Estimated Refund' : '💵 Estimated Amount Due'}</span>
+                        <span class="result-value" style="color: ${data.refundOrOwed > 0 ? '#2d5016' : '#d97706'};">${data.refundOrOwed > 0 ? '+' : ''}$${Math.abs(data.refundOrOwed).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    ` : ''}
+                </div>
+
+                ${data.credits && data.credits.length > 0 ? `
+                <div class="result-card" style="background: linear-gradient(135deg, #f0f7ed 0%, #e8f5e0 100%); border-left: 4px solid var(--primary);">
+                    <h3 style="margin-bottom: 1.5rem; color: var(--primary); font-size: 1.3rem;">💰 Estimated Tax Credits</h3>
+                    ${data.credits.map((credit, index) => `
+                    <div style="margin-bottom: ${index === data.credits.length - 1 ? '0' : '1rem'}; padding: 1rem; background: white; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 700; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem;">${credit.name}</div>
+                                <div style="font-size: 0.9rem; color: #666; font-style: italic;">${credit.description}</div>
+                            </div>
+                            <div style="text-align: right; margin-left: 1rem;">
+                                <div style="font-size: 1.4rem; font-weight: 700; color: var(--primary); white-space: nowrap;">$${credit.amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                                ${credit.refundable > 0 ? `<div style="font-size: 0.8rem; color: #2d5016; font-weight: 600; margin-top: 0.2rem;">$${credit.refundable.toLocaleString('en-US', {minimumFractionDigits: 2})} refundable</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    `).join('')}
+                    <div style="margin-top: 1.5rem; padding: 1rem; background: white; border-radius: 10px; border: 3px solid var(--primary); box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-weight: 700; font-size: 1.2rem; color: var(--primary);">Total Tax Credits:</span>
+                            <span style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">$${data.totalCredits.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <div class="result-card">
+                    <h3 style="margin-bottom: 1rem;">Key Metrics</h3>
+                    <div class="result-row">
+                        <span class="result-label">Effective Tax Rate</span>
+                        <span class="result-value">${data.effectiveRate.toFixed(2)}%</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">After-Tax Income</span>
+                        <span class="result-value">$${(data.totalIncome - data.totalTax).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <button class="btn btn-secondary" onclick="switchTab(3)">View AI Insights →</button>
+                </div>
+            `;
+
+            document.getElementById('calculationResults').innerHTML = html;
+        }
+
+        function generateAIInsights(data) {
+            const insights = [];
+
+            // Tax credits analysis
+            if (data.credits && data.credits.length > 0) {
+                let creditSummary = `Great news! You qualify for $${data.totalCredits.toLocaleString()} in tax credits, which ${data.totalTax < 0 ? 'results in a refund' : 'significantly reduces your tax bill'}. `;
+                
+                const hasAOTC = data.credits.some(c => c.name.includes('American Opportunity'));
+                const hasLLC = data.credits.some(c => c.name.includes('Lifetime Learning'));
+                const hasEITC = data.credits.some(c => c.name.includes('Earned Income'));
+                
+                if (hasAOTC) {
+                    creditSummary += "The AOTC is partially refundable, so you can get money back even if you owe no tax. Make sure you have Form 1098-T from your school showing your qualified expenses. ";
+                } else if (hasLLC) {
+                    creditSummary += "The Lifetime Learning Credit can help offset education costs, though it's not refundable. Keep receipts for tuition and required fees. ";
+                }
+                
+                if (hasEITC) {
+                    creditSummary += "The EITC is fully refundable and designed to help lower-income workers. ";
+                }
+                
+                insights.push({
+                    title: "💰 Tax Credits Qualified",
+                    content: creditSummary + "Remember to claim all eligible credits when you file your return!"
+                });
+            } else {
+                // Suggest potential credits they might be missing
+                const tuitionPaid = parseFloat(document.getElementById('tuitionPaid').value) || 0;
+                const enrolledStudent = document.getElementById('enrolledStudent').value;
+                
+                if (enrolledStudent === 'yes' && tuitionPaid === 0) {
+                    insights.push({
+                        title: "💡 Potential Education Credits",
+                        content: "You indicated you're a student but didn't enter education expenses. If you paid tuition, fees, or bought required course materials, you may qualify for the American Opportunity Tax Credit (up to $2,500) or Lifetime Learning Credit (up to $2,000). Enter your education expenses in the Tax Credits section to see if you qualify!"
+                    });
+                }
+            }
+
+            // Income analysis
+            if (data.totalIncome === 0) {
+                insights.push({
+                    title: "No Income Reported",
+                    content: "You haven't entered any income. If you had no income this year, you likely don't need to file a tax return (unless you want to claim a refund of withheld taxes)."
+                });
+            } else if (data.totalIncome < 15750) {
+                insights.push({
+                    title: "Below Standard Deduction",
+                    content: `Your total income of $${data.totalIncome.toLocaleString()} is below the standard deduction. This means you owe $0 in federal income tax! If your employer withheld any taxes from your paycheck, you'll get it all back as a refund when you file.`
+                });
+            }
+
+            // W-2 withholding advice - based on actual withholding amount entered
+            if (data.federalWithheld > 0) {
+                if (data.refundOrOwed > 100) {
+                    insights.push({
+                        title: "💰 Refund Expected!",
+                        content: `Great news! Based on your federal withholding of $${data.federalWithheld.toLocaleString()}, you're on track for a refund of approximately $${Math.abs(data.refundOrOwed).toLocaleString()} when you file. Your employer withheld more than you'll owe in federal income tax. You'll get this money back when you file your return!`
+                    });
+                } else if (data.refundOrOwed < -100) {
+                    insights.push({
+                        title: "💵 Amount Due When Filing",
+                        content: `Based on your federal withholding of $${data.federalWithheld.toLocaleString()}, you may owe approximately $${Math.abs(data.refundOrOwed).toLocaleString()} when you file. Consider adjusting your W-4 form with your employer to increase withholding for next year. This helps you avoid a large tax bill and potential underpayment penalties.`
+                    });
+                } else {
+                    insights.push({
+                        title: "✅ Withholding Looks Good",
+                        content: `Your federal withholding of $${data.federalWithheld.toLocaleString()} is very close to what you'll owe. You should expect a small refund or owe a small amount (within $100). This is actually ideal - you're not giving the IRS an interest-free loan, and you won't owe much when filing.`
+                    });
+                }
+            } else if (data.w2Wages > 0 && data.federalTax > 0) {
+                insights.push({
+                    title: "⚠️ Enter Your Withholding Amount",
+                    content: `You have W-2 income but haven't entered your federal withholding amount. Check Box 2 on your W-2 form (labeled "Federal income tax withheld") and enter it in the Income Input tab. This will help us accurately estimate whether you'll get a refund or owe money when you file.`
+                });
+            }
+
+            // 1099 / self-employment advice
+            if (data.gig1099 > 0) {
+                insights.push({
+                    title: "Self-Employment Tax Applies",
+                    content: `You have $${data.gig1099.toLocaleString()} in 1099 income, which means you owe self-employment tax of $${data.selfEmploymentTax.toLocaleString('en-US', {minimumFractionDigits: 2})} (15.3% of your net earnings). This covers both the employer and employee portions of Social Security and Medicare. <strong>Important:</strong> If you expect to owe $1,000+ in taxes, you should make quarterly estimated tax payments to avoid penalties.`
+                });
+
+                if (data.gig1099 > 5000) {
+                    insights.push({
+                        title: "Track Your Business Expenses",
+                        content: `With significant 1099 income, make sure you're tracking business expenses (equipment, supplies, mileage, home office, etc.). These expenses reduce your taxable self-employment income, which lowers both your income tax and self-employment tax. Consider using a spreadsheet or app to track everything throughout the year.`
+                    });
+                }
+
+                const quarterlyPayment = data.selfEmploymentTax / 4;
+                insights.push({
+                    title: "Quarterly Payment Recommendation",
+                    content: `To avoid penalties and year-end surprises, consider making quarterly estimated tax payments of approximately $${quarterlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2})} (due April 15, June 15, Sept 15, and Jan 15). You can pay online through the IRS Direct Pay system.`
+                });
+            }
+
+            // Scholarship advice
+            if (data.scholarships > 0) {
+                insights.push({
+                    title: "Scholarship Income",
+                    content: `You reported $${data.scholarships.toLocaleString()} in taxable scholarship income. Remember, only the portion of scholarships that exceeds tuition and required fees is taxable. Amounts used for room, board, and non-required expenses are taxable. Make sure you're only reporting the excess amount.`
+                });
+            }
+
+            // Multiple income sources
+            if ((data.w2Wages > 0 ? 1 : 0) + (data.gig1099 > 0 ? 1 : 0) + (data.scholarships > 0 ? 1 : 0) >= 2) {
+                insights.push({
+                    title: "Multiple Income Sources",
+                    content: `You have income from multiple sources, which is common for students. Just remember: W-2 income has taxes withheld automatically, but 1099 income and taxable scholarships don't. Budget accordingly and consider setting aside 25-30% of your 1099 income for taxes.`
+                });
+            }
+
+            // Effective rate context
+            if (data.effectiveRate > 0) {
+                insights.push({
+                    title: "Understanding Your Effective Tax Rate",
+                    content: `Your effective tax rate is ${data.effectiveRate.toFixed(2)}%, which means ${data.effectiveRate.toFixed(2)}% of your total income goes to taxes. This is different from your marginal rate (the rate on your last dollar earned). Your effective rate is always lower because of the standard deduction and progressive tax brackets.`
+                });
+            }
+
+            // General student advice
+            insights.push({
+                title: "Tax Credits You Might Qualify For",
+                content: `As a student, explore these tax credits: <strong>American Opportunity Credit</strong> (up to $2,500 for first 4 years of college), <strong>Lifetime Learning Credit</strong> (up to $2,000 for any college courses), and <strong>Student Loan Interest Deduction</strong> (up to $2,500 if you paid student loan interest). These can significantly reduce your tax bill or increase your refund!`
+            });
+
+            // Display insights
+            const html = insights.map(insight => `
+                <div class="insight-box">
+                    <h4>${insight.title}</h4>
+                    <p>${insight.content}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('aiInsights').innerHTML = html || '<p style="text-align: center; color: var(--text-muted); padding: 2rem;">No specific insights available for your current income situation.</p>';
+        }
+
+        // Initialize with example data for demo purposes
+        window.addEventListener('load', () => {
+            // Optional: Pre-fill with example data
+            // document.getElementById('w2Wages').value = '15000';
+            // document.getElementById('gig1099').value = '5000';
+        });
+    </script>
+</body>
+</html>
